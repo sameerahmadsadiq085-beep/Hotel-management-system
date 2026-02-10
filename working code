@@ -1,0 +1,130 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <iomanip>
+#include <limits> // Required for clearing the buffer
+
+using namespace std;
+
+// --- UTILITY FUNCTION FOR CRASH-PROOF INPUT ---
+// This ensures only integers are accepted and clears the "fail state"
+int getValidatedInt(string prompt) {
+    int value;
+    while (true) {
+        cout << prompt;
+        if (cin >> value) {
+            return value; // Input is a valid integer
+        } else {
+            cout << "!! Error: Invalid input. Please enter a number. !!" << endl;
+            cin.clear(); // Clear the error flag
+            cin.ignore(numeric_limits<streamsize>::max(), '\n'); // Discard bad characters
+        }
+    }
+}
+
+// --- DATA STRUCTURES ---
+class MenuItem {
+public:
+    int id;
+    string name;
+    double price;
+    MenuItem(int i, string n, double p) : id(i), name(n), price(p) {}
+};
+
+class Room {
+public:
+    int roomNum;
+    string type;
+    bool isOccupied;
+    double rate;
+    Room(int r, string t, double pr) : roomNum(r), type(t), isOccupied(false), rate(pr) {}
+};
+
+// --- SYSTEM ENGINE ---
+class ManagementSystem {
+private:
+    vector<MenuItem> menu;
+    vector<Room> rooms;
+    vector<MenuItem> activeBill;
+
+public:
+    ManagementSystem() {
+        // Setup Menu
+        menu.push_back(MenuItem(1, "Steak Dinner", 25.50));
+        menu.push_back(MenuItem(2, "Pasta Carbonara", 18.00));
+        menu.push_back(MenuItem(3, "Mineral Water", 3.00));
+        
+        // Setup Rooms
+        rooms.push_back(Room(101, "Single Standard", 80.00));
+        rooms.push_back(Room(102, "Double Deluxe", 150.00));
+        rooms.push_back(Room(201, "Executive Suite", 300.00));
+    }
+
+    void showStatus() {
+        cout << "\n--- ROOM AVAILABILITY ---" << endl;
+        for (const auto& r : rooms) {
+            cout << "Room " << r.roomNum << " [" << r.type << "]: " 
+                 << (r.isOccupied ? "OCCUPIED" : "AVAILABLE") << " ($" << r.rate << "/night)" << endl;
+        }
+    }
+
+    void manageRestaurant() {
+        cout << "\n--- RESTAURANT MENU ---" << endl;
+        for (const auto& item : menu) {
+            cout << item.id << ". " << left << setw(15) << item.name << "$" << item.price << endl;
+        }
+        
+        int choice = getValidatedInt("Enter Item ID to order (0 to finish): ");
+        if (choice == 0) return;
+
+        bool found = false;
+        for (const auto& item : menu) {
+            if (item.id == choice) {
+                activeBill.push_back(item);
+                cout << ">> Added " << item.name << " to bill." << endl;
+                found = true;
+                break;
+            }
+        }
+        if (!found) cout << "Item not found!" << endl;
+    }
+
+    void checkout() {
+        double total = 0;
+        cout << "\n========== FINAL INVOICE ==========" << endl;
+        if (activeBill.empty()) {
+            cout << "No restaurant charges." << endl;
+        } else {
+            for (const auto& item : activeBill) {
+                cout << left << setw(20) << item.name << "$" << item.price << endl;
+                total += item.price;
+            }
+        }
+        cout << "-----------------------------------" << endl;
+        cout << "TOTAL DUE: $" << fixed << setprecision(2) << total << endl;
+        cout << "===================================" << endl;
+        activeBill.clear(); // Reset for next guest
+    }
+};
+
+// --- MAIN LOOP ---
+int main() {
+    ManagementSystem hotel;
+    bool running = true;
+
+    cout << "========================================" << endl;
+    cout << "   ADVANCED HOTEL & RESTAURANT SYSTEM   " << endl;
+    cout << "========================================" << endl;
+
+    while (running) {
+        cout << "\nMAIN MENU:\n1. Room Status\n2. Restaurant Order\n3. Generate Bill\n4. Exit" << endl;
+        int mainChoice = getValidatedInt("Selection: ");
+
+        switch (mainChoice) {
+            case 1: hotel.showStatus(); break;
+            case 2: hotel.manageRestaurant(); break;
+            case 3: hotel.checkout(); break;
+            case 4: running = false; break;
+            default: cout << "Invalid option." << endl;
+        }
+    }
